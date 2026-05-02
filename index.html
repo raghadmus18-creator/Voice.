@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="description" content="MediVoice AI - نظام الكشف المبكر عن الأمراض عبر تحليل الصوت باستخدام الذكاء الاصطناعي مع خاصية المقارنة بالصوت الطبيعي للمريض">
+    <title>MediVoice AI | الكشف المبكر عن الأمراض عبر الصوت + مقارنة Baseline</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            font-family: 'Cairo', 'Segoe UI', sans-serif;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveBackground 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes moveBackground {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .glass-card {
+            max-width: 1200px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            padding: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 768px) {
+            .glass-card {
+                padding: 1.2rem;
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge {
+            background: linear-gradient(135deg, #667eea20, #764ba220);
+            padding: 8px 16px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #5b21b6;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        /* Baseline Section */
+        .baseline-section {
+            background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 2px solid #667eea;
+        }
+
+        .baseline-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .baseline-badge {
+            background: white;
+            border-radius: 60px;
+            padding: 8px 20px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .baseline-badge.exists {
+            background: #10b981;
+            color: white;
+        }
+
+        .baseline-badge.missing {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-baseline {
+            background: #4c1d95;
+            border: none;
+            padding: 10px 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 60px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-baseline:hover {
+            background: #3b0764;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc2626;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        .comparison-box {
+            background: white;
+            border-radius: 1rem;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+        }
+
+        .comparison-positive {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .comparison-negative {
+            color: #10b981;
+        }
+
+        /* Mic zone */
+        .mic-zone {
+            background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 16px 36px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 60px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 30px -8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-panel {
+            margin-top: 20px;
+            background: white;
+            border-radius: 60px;
+            display: inline-block;
+            padding: 8px 24px;
+            font-weight: 600;
+            color: #4c1d95;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .timer-ring {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: monospace;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: inline-block;
+            padding: 12px 28px;
+            border-radius: 60px;
+            margin-top: 16px;
+            color: white;
+            letter-spacing: 3px;
+        }
+
+        .wave-animation {
+            display: inline-flex;
+            gap: 4px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .wave {
+            width: 4px;
+            height: 20px;
+            background: #667eea;
+            border-radius: 4px;
+            animation: wave 0.8s ease-in-out infinite;
+        }
+
+        .wave:nth-child(2) { animation-delay: 0.1s; height: 30px; }
+        .wave:nth-child(3) { animation-delay: 0.2s; height: 40px; }
+        .wave:nth-child(4) { animation-delay: 0.3s; height: 30px; }
+        .wave:nth-child(5) { animation-delay: 0.4s; height: 20px; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.5); }
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .risk-meter {
+            background: #e5e7eb;
+            border-radius: 30px;
+            height: 40px;
+            overflow: hidden;
+            margin: 18px 0;
+        }
+
+        .risk-fill {
+            background: linear-gradient(90deg, #f59e0b, #dc2626, #991b1b);
+            width: 0%;
+            height: 100%;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 16px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .findings-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .finding-chip {
+            background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+            border-radius: 60px;
+            padding: 8px 18px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .alert-box {
+            border-radius: 1rem;
+            padding: 16px;
+            margin: 16px 0;
+            font-weight: 600;
+            animation: pulse 0.5s ease-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .danger-alert { background: linear-gradient(135deg, #fee2e2, #fecaca); border-right: 6px solid #dc2626; color: #991b1b; }
+        .safe-alert { background: linear-gradient(135deg, #dcfce7, #bbf7d0); border-right: 6px solid #16a34a; color: #166534; }
+        .warning-alert { background: linear-gradient(135deg, #fef3c7, #fde68a); border-right: 6px solid #f59e0b; color: #92400e; }
+
+        .export-btn {
+            background: linear-gradient(135deg, #1f2937, #374151);
+            color: white;
+            border: none;
+            border-radius: 40px;
+            padding: 12px 24px;
+            margin-top: 16px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .history-item {
+            background: #f9fafb;
+            border-radius: 1rem;
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #e5e7eb;
+        }
+
+        .history-item:hover {
+            background: #f3f4f6;
+            transform: translateX(-4px);
+        }
+
+        footer {
+            font-size: 0.75rem;
+            text-align: center;
+            margin-top: 2rem;
+            color: #6b7280;
+            padding-top: 1rem;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+            padding: 12px;
+            border-radius: 1rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .delta-positive {
+            color: #dc2626;
+            font-size: 0.7rem;
+        }
+
+        .delta-negative {
+            color: #10b981;
+            font-size: 0.7rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+<div class="glass-card">
+    <div class="header">
+        <h1>
+            <i class="fas fa-microphone-alt"></i> 
+            MediVoice AI Pro
+            <i class="fas fa-robot"></i>
+        </h1>
+        <div class="badge">
+            <i class="fas fa-chart-line"></i> تحليل صوتي + مقارنة بالصوت الطبيعي (Baseline)
+        </div>
+    </div>
+
+    <!-- Baseline Section -->
+    <div class="baseline-section" id="baselineSection">
+        <div class="baseline-status">
+            <div id="baselineStatusBadge" class="baseline-badge missing">
+                <i class="fas fa-circle-info"></i> لم يتم تسجيل الصوت الطبيعي بعد
+            </div>
+            <div class="btn-group">
+                <button class="btn-baseline" id="recordBaselineBtn">
+                    <i class="fas fa-plus-circle"></i> تسجيل الصوت الطبيعي (Baseline)
+                </button>
+                <button class="btn-baseline btn-danger" id="clearBaselineBtn" style="display: none;">
+                    <i class="fas fa-trash"></i> مسح الصوت الطبيعي
+                </button>
+            </div>
+        </div>
+        <div id="baselineInfo" style="font-size: 0.8rem; color: #4c1d95;">
+            <i class="fas fa-info-circle"></i> الصوت الطبيعي هو صوتك في حالة صحية جيدة. سيتم مقارنة جميع التحاليل المستقبلية معه لاكتشاف التغيرات.
+        </div>
+        <div id="comparisonResult" class="comparison-box" style="display: none;"></div>
+    </div>
+
+    <div class="mic-zone">
+        <button class="btn-primary" id="recordBtn">
+            <i class="fas fa-play"></i> ابدأ التحليل الصوتي
+        </button>
+        <div style="margin-top: 16px;">
+            <span class="status-panel" id="statusText">
+                <i class="fas fa-check-circle"></i> جاهز للكشف المبكر
+            </span>
+        </div>
+        <div id="timerBox" class="timer-ring" style="display: none;">⏱️ 0.0 ث</div>
+        <div id="waveAnimation" class="wave-animation" style="display: none;">
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+            <div class="wave"></div>
+        </div>
+    </div>
+
+    <div id="resultArea" style="display: none;">
+        <div class="result-card">
+            <h3 style="margin-bottom: 16px;">
+                <i class="fas fa-chart-simple"></i> نتائج التحليل الصوتي
+            </h3>
+            
+            <div class="stats-grid" id="statsGrid"></div>
+            
+            <div class="risk-meter">
+                <div class="risk-fill" id="riskFillLine">0%</div>
+            </div>
+            
+            <p><strong>نسبة الخطورة المقدرة:</strong> <span id="riskValue" style="font-size: 1.5rem; font-weight: bold; color: #667eea;">0</span>%</p>
+            
+            <div class="findings-grid" id="findingsContainer"></div>
+            <div id="alertDynamic"></div>
+            <div id="diseasePrediction"></div>
+            <div id="recommendations"></div>
+            
+            <button class="export-btn" id="exportReportBtn">
+                <i class="fas fa-download"></i> تصدير التقرير (PDF/نصي)
+            </button>
+        </div>
+    </div>
+
+    <div id="historyArea" style="margin-top: 1.5rem;">
+        <h4 style="margin-bottom: 12px;">
+            <i class="fas fa-history"></i> آخر التحاليل
+        </h4>
+        <div id="historyList"></div>
+    </div>
+
+    <footer>
+        <i class="fas fa-stethoscope"></i> أداة كشف مبكر استرشادية – تعتمد على تحليل المؤشرات الحيوية الصوتية ومقارنتها بالصوت الطبيعي المسجل | ليست تشخيصًا نهائيًا
+    </footer>
+</div>
+
+<script>
+    // DOM Elements
+    const recordBtn = document.getElementById('recordBtn');
+    const recordBaselineBtn = document.getElementById('recordBaselineBtn');
+    const clearBaselineBtn = document.getElementById('clearBaselineBtn');
+    const statusSpan = document.getElementById('statusText');
+    const timerBox = document.getElementById('timerBox');
+    const waveAnimation = document.getElementById('waveAnimation');
+    const resultArea = document.getElementById('resultArea');
+    const riskFillLine = document.getElementById('riskFillLine');
+    const riskValueSpan = document.getElementById('riskValue');
+    const findingsContainer = document.getElementById('findingsContainer');
+    const alertDynamic = document.getElementById('alertDynamic');
+    const diseasePrediction = document.getElementById('diseasePrediction');
+    const recommendations = document.getElementById('recommendations');
+    const exportBtn = document.getElementById('exportReportBtn');
+    const statsGrid = document.getElementById('statsGrid');
+    const historyList = document.getElementById('historyList');
+    const baselineStatusBadge = document.getElementById('baselineStatusBadge');
+    const comparisonResult = document.getElementById('comparisonResult');
+
+    // Variables
+    let mediaRecorder;
+    let audioChunks = [];
+    let isRecording = false;
+    let recordTimeout;
+    let timerInterval;
+    let startTime;
+    let lastAnalysisResult = null;
+    let analysisHistory = [];
+    let userBaseline = null; // تخزين الصوت الطبيعي للمريض
+    let isBaselineMode = false; // وضع تسجيل الصوت الطبيعي
+
+    // Load baseline from localStorage
+    function loadBaseline() {
+        const saved = localStorage.getItem('mediVoice_baseline');
+        if (saved) {
+            userBaseline = JSON.parse(saved);
+            updateBaselineUI();
+        } else {
+            userBaseline = null;
+            updateBaselineUI();
+        }
+    }
+
+    // Update baseline UI
+    function updateBaselineUI() {
+        if (userBaseline) {
+            baselineStatusBadge.className = "baseline-badge exists";
+            baselineStatusBadge.innerHTML = `<i class="fas fa-check-circle"></i> تم تسجيل الصوت الطبيعي بتاريخ: ${userBaseline.timestamp}`;
+            clearBaselineBtn.style.display = "inline-flex";
+            comparisonResult.style.display = "block";
+            comparisonResult.innerHTML = `
+                <i class="fas fa-chart-line"></i> <strong>البيانات المرجعية (Baseline):</strong><br>
+                • طاقة الصوت الطبيعية: ${(userBaseline.features.energy * 100).toFixed(1)}%<br>
+                • استقرار الصوت: ${(100 - userBaseline.features.instability * 100).toFixed(1)}%<br>
+                • التردد الطبيعي: ${userBaseline.features.pitch.toFixed(0)} Hz
+            `;
+        } else {
+            baselineStatusBadge.className = "baseline-badge missing";
+            baselineStatusBadge.innerHTML = `<i class="fas fa-circle-info"></i> لم يتم تسجيل الصوت الطبيعي بعد - يرجى التسجيل أولاً`;
+            clearBaselineBtn.style.display = "none";
+            comparisonResult.style.display = "none";
+        }
+    }
+
+    // Clear baseline
+    function clearBaseline() {
+        if (confirm("هل أنت متأكد من مسح الصوت الطبيعي المسجل؟ ستفقد البيانات المرجعية للمقارنة.")) {
+            localStorage.removeItem('mediVoice_baseline');
+            userBaseline = null;
+            updateBaselineUI();
+            statusSpan.innerHTML = "<i class='fas fa-check-circle'></i> تم مسح الصوت الطبيعي";
+            setTimeout(() => {
+                if (!isRecording) statusSpan.innerHTML = "<i class='fas fa-check-circle'></i> جاهز للكشف المبكر";
+            }, 2000);
+        }
+    }
+
+    // Extract voice features from blob
+    async function extractVoiceFeaturesFromBlob(audioBlob) {
+        const arrayBuffer = await audioBlob.arrayBuffer();
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+        const channel = audioBuffer.getChannelData(0);
+        
+        // Energy (RMS)
+        let sumSq = 0;
+        for (let i = 0; i < channel.length; i++) sumSq += channel[i] * channel[i];
+        const rms = Math.sqrt(sumSq / channel.length);
+        const energyNorm = Math.min(1.0, rms * 2.5);
+        
+        // Instability
+        let suddenChanges = 0;
+        for (let i = 1; i < channel.length; i++) {
+            if (Math.abs(channel[i] - channel[i-1]) > 0.2) suddenChanges++;
+        }
+        const instability = Math.min(1.0, suddenChanges / (channel.length / 25));
+        
+        // Pitch estimation
+        let bestPitch = 130;
+        let maxCorr = 0;
+        for (let lag = 40; lag < 280; lag++) {
+            let corr = 0;
+            for (let i = 0; i < channel.length - lag; i++) corr += channel[i] * channel[i + lag];
+            if (corr > maxCorr) {
+                maxCorr = corr;
+                bestPitch = 11000 / lag;
+            }
+        }
+        const pitch = Math.min(380, Math.max(65, bestPitch));
+        
+        // Breath irregularity
+        let zeroCross = 0;
+        for (let i = 1; i < channel.length; i++) {
+            if (channel[i] * channel[i-1] < 0) zeroCross++;
+        }
+        const breathIrregularity = Math.min(1.0, zeroCross / 600);
+        
+        // Jitter
+        let pitchVariations = 0;
+        let prevPitch = pitch;
+        for (let i = 0; i < Math.min(100, channel.length / 100); i++) {
+            const samplePitch = 11000 / (40 + i * 2);
+            if (Math.abs(samplePitch - prevPitch) > 20) pitchVariations++;
+            prevPitch = samplePitch;
+        }
+        const jitter = Math.min(1.0, pitchVariations / 50);
+        
+        return { 
+            energy: energyNorm, 
+            instability, 
+            pitch, 
+            breathIrregularity, 
+            rms,
+            jitter,
+            duration: audioBuffer.duration
+        };
+    }
+
+    // Compare current features with baseline
+    function compareWithBaseline(currentFeatures) {
+        if (!userBaseline) return null;
+        
+        const baseline = userBaseline.features;
+        
+        // حساب نسبة التغير
+        const energyDelta = Math.abs(currentFeatures.energy - baseline.energy);
+        const instabilityDelta = Math.abs(currentFeatures.instability - baseline.instability);
+        const pitchDelta = Math.abs(currentFeatures.pitch - baseline.pitch);
+        const breathDelta = Math.abs(currentFeatures.breathIrregularity - baseline.breathIrregularity);
+        
+        const changes = [];
+        let totalChangeScore = 0;
+        
+        // تغير الطاقة
+        if (energyDelta > 0.2) {
+            changes.push(`🔊 تغير كبير في طاقة الصوت (+${(energyDelta*100).toFixed(0)}%)`);
+            totalChangeScore += 25;
+        } else if (energyDelta > 0.1) {
+            changes.push(`📈 تغير ملحوظ في طاقة الصوت (+${(energyDelta*100).toFixed(0)}%)`);
+            totalChangeScore += 12;
+        }
+        
+        // تغير الاستقرار (الأهم)
+        if (instabilityDelta > 0.15) {
+            changes.push(`⚠️ تغير خطير في استقرار الصوت (+${(instabilityDelta*100).toFixed(0)}%) - مؤشر قوي على تغير الحالة الصحية`);
+            totalChangeScore += 35;
+        } else if (instabilityDelta > 0.08) {
+            changes.push(`📊 تغير ملحوظ في استقرار الصوت (+${(instabilityDelta*100).toFixed(0)}%)`);
+            totalChangeScore += 18;
+        }
+        
+        // تغير التردد
+        if (pitchDelta > 30) {
+            changes.push(`🎵 تغير كبير في نبرة الصوت (${pitchDelta.toFixed(0)} Hz)`);
+            totalChangeScore += 20;
+        } else if (pitchDelta > 15) {
+            changes.push(`🎤 تغير في نبرة الصوت (${pitchDelta.toFixed(0)} Hz)`);
+            totalChangeScore += 10;
+        }
+        
+        // تغير التنفس
+        if (breathDelta > 0.2) {
+            changes.push(`🫁 تغير ملحوظ في نمط التنفس`);
+            totalChangeScore += 20;
+        } else if (breathDelta > 0.1) {
+            changes.push(`🌊 تغير طفيف في نمط التنفس`);
+            totalChangeScore += 10;
+        }
+        
+        return {
+            hasSignificantChange: totalChangeScore >= 30,
+            changeScore: totalChangeScore,
+            changes: changes,
+            energyDelta,
+            instabilityDelta,
+            pitchDelta,
+            breathDelta
+        };
+    }
+
+    // Enhanced medical risk computation (with baseline comparison)
+    function computeMedicalRisk(features, baselineComparison = null) {
+        let riskScore = 0;
+        const details = [];
+        
+        // ====== القسم 1: التحليل العام (معايير طبية ثابتة) ======
+        
+        // Energy-based indicators
+        if (features.energy > 0.75) {
+            riskScore += 38;
+            details.push("🌬️ طاقة صوت مرتفعة جداً → صعوبة تنفسية محتملة (ربو/كوفيد-19)");
+        } else if (features.energy > 0.55) {
+            riskScore += 20;
+            details.push("📈 طاقة صوت مرتفعة → جهد تنفسي ملحوظ");
+        } else if (features.energy < 0.25) {
+            riskScore += 32;
+            details.push("😴 طاقة صوت منخفضة → وهن عام أو اكتئاب سريري محتمل");
+        } else if (features.energy < 0.4) {
+            riskScore += 15;
+            details.push("🔻 طاقة صوت دون المتوسط → متابعة الحالة النفسية");
+        }
+        
+        // Instability indicators
+        if (features.instability > 0.4) {
+            riskScore += 45;
+            details.push("🎢 نبرة صوت غير مستقرة بشدة → مؤشر قوي لاضطراب عصبي (باركنسون/رعاش)");
+        } else if (features.instability > 0.28) {
+            riskScore += 28;
+            details.push("⚠️ تقلبات ملحوظة في النبرة → مراقبة عصبية مطلوبة");
+        } else if (features.instability > 0.15) {
+            riskScore += 12;
+            details.push("📊 تقلبات خفيفة في النبرة");
+        }
+        
+        // Pitch abnormalities
+        if (features.pitch < 80) {
+            riskScore += 28;
+            details.push("🗣️ تردد منخفض جداً → بحة مزمنة أو التهاب أحبال صوتية");
+        } else if (features.pitch < 100) {
+            riskScore += 15;
+            details.push("🎤 تردد منخفض → إجهاد صوتي محتمل");
+        } else if (features.pitch > 260) {
+            riskScore += 25;
+            details.push("🔊 نبرة حادة مرتفعة جداً → قلق حاد أو توتر عصبي");
+        } else if (features.pitch > 220) {
+            riskScore += 12;
+            details.push("🎵 نبرة مرتفعة → توتر نفسي");
+        }
+        
+        // Breath irregularity
+        if (features.breathIrregularity > 0.65) {
+            riskScore += 35;
+            details.push("🫁 نمط تنفس غير منتظم بشدة → فحص وظائف الرئة ضروري");
+        } else if (features.breathIrregularity > 0.45) {
+            riskScore += 20;
+            details.push("🌊 نمط تنفس غير منتظم → متابعة تنفسية");
+        }
+        
+        // Jitter
+        if (features.jitter > 0.3) {
+            riskScore += 30;
+            details.push("📳 ارتجاف صوتي دقيق → مؤشر إضافي لاضطراب عصبي");
+        }
+        
+        // ====== القسم 2: المقارنة مع الصوت الطبيعي (BASELINE) ======
+        if (baselineComparison && baselineComparison.hasSignificantChange) {
+            riskScore += baselineComparison.changeScore;
+            details.push(`🔄 [مقارنة بالصوت الطبيعي] تم رصد ${baselineComparison.changes.length} تغييرات ملحوظة عن حالتك الطبيعية:`);
+            baselineComparison.changes.forEach(change => {
+                details.push(`   • ${change}`);
+            });
+        } else if (baselineComparison && baselineComparison.changes.length > 0) {
+            details.push(`📋 [مقارنة بالصوت الطبيعي] تغييرات طفيفة رُصدت: ${baselineComparison.changes.join(", ")}`);
+        } else if (baselineComparison && userBaseline) {
+            details.push(`✅ [مقارنة بالصوت الطبيعي] صوتك قريب من حالتك الطبيعية - لا تغييرات جوهرية`);
+        }
+        
+        const finalRisk = Math.min(98, riskScore);
+        return { finalRisk, details: details.length ? details : ["✅ المؤشرات الصوتية ضمن النطاقات الطبيعية تماماً"] };
+    }
+    
+    // Suggest diseases
+    function suggestPossibleDiseases(features, riskScore, baselineComparison) {
+        let diseases = [];
+        let probabilities = [];
+        
+        if (features.instability > 0.35 && features.pitch < 105) {
+            diseases.push("🧠 اضطراب عصبي حركي (باركنسون / رعاش مجهول السبب)");
+            probabilities.push(75 + Math.floor(features.instability * 20));
+        }
+        if (features.energy > 0.74 && features.breathIrregularity > 0.55) {
+            diseases.push("🫁 مرض رئوي مزمن (COPD / ربو حاد)");
+            probabilities.push(70 + Math.floor(features.energy * 20));
+        }
+        if (features.energy < 0.27 && features.instability > 0.28) {
+            diseases.push("😞 اكتئاب سريري أو إرهاق مزمن");
+            probabilities.push(65 + Math.floor((0.3 - features.energy) * 100));
+        }
+        if (features.pitch > 230 && features.instability > 0.2) {
+            diseases.push("😰 اضطراب القلق العام / نوبات الهلع");
+            probabilities.push(70 + Math.floor(features.instability * 20));
+        }
+        if (features.breathIrregularity > 0.65 && features.energy > 0.6) {
+            diseases.push("❤️ احتمالية ضعف وظائف القلب (ضيق تنفس صوتي)");
+            probabilities.push(65 + Math.floor(features.breathIrregularity * 25));
+        }
+        if (features.jitter > 0.3 && features.instability > 0.3) {
+            diseases.push("🎯 رعاش أساسي (Essential Tremor)");
+            probabilities.push(70 + Math.floor(features.jitter * 20));
+        }
+        
+        // إذا كان هناك تغير كبير عن baseline، نضيف تنبيهاً إضافياً
+        if (baselineComparison && baselineComparison.hasSignificantChange && diseases.length === 0) {
+            diseases.push("⚠️ تغير ملحوظ عن حالتك الطبيعية - يوصى بالفحص الطبي");
+            probabilities.push(60);
+        }
+        
+        if (diseases.length === 0 && riskScore < 35) {
+            diseases.push("✨ لا توجد أمراض محددة");
+            probabilities.push(95);
+        } else if (diseases.length === 0 && riskScore >= 35) {
+            diseases.push("🏥 مؤشرات متعددة غير محددة");
+            probabilities.push(60);
+        }
+        
+        return diseases.map((d, i) => ({ name: d, probability: probabilities[i] || 50 }));
+    }
+    
+    // Generate recommendations
+    function getRecommendations(riskScore, diseases, baselineComparison) {
+        let recommendation = "";
+        
+        if (riskScore >= 60) {
+            recommendation = "🚨 **استشارة طبية فورية مطلوبة** 🚨<br>يُنصح بمراجعة طبيب مختص خلال 24-48 ساعة وإجراء الفحوصات اللازمة.";
+        } else if (riskScore >= 40) {
+            recommendation = "⚠️ **متابعة طبية مستحسنة** ⚠️<br>نوصي بمراجعة الطبيب العام خلال أسبوع وإعادة التحليل الصوتي بعد أسبوعين.";
+        } else if (riskScore >= 20) {
+            recommendation = "📋 **مراقبة دورية** 📋<br>استمر في المتابعة الذاتية وأعد التحليل كل أسبوعين، مع الاهتمام بالصحة العامة.";
+        } else {
+            recommendation = "✅ **حالة صحية جيدة** ✅<br>استمر في نمط الحياة الصحي وأعد التحليل شهرياً للمتابعة.";
+        }
+        
+        // إضافة توصية خاصة بناءً على المقارنة مع baseline
+        if (baselineComparison && baselineComparison.hasSignificantChange) {
+            recommendation += "<br><br>🔔 **تنبيه خاص**: تم رصد تغيرات ملحوظة عن صوتك الطبيعي المسجل مسبقاً. هذا قد يشير إلى تطور في حالتك الصحية، يُنصح باستشارة طبية لتقييم هذه التغيرات.";
+        }
+        
+        return recommendation;
+    }
+
+    // Display full report
+    function displayFullReport(features, riskData, diseasesList, recommendationsText, baselineComparison) {
+        resultArea.style.display = 'block';
+        const riskPercent = riskData.finalRisk;
+        
+        riskFillLine.style.width = `${riskPercent}%`;
+        riskFillLine.innerText = `${riskPercent}%`;
+        riskValueSpan.innerText = riskPercent;
+        
+        // عرض الإحصائيات مع إشارة للتغير عن baseline
+        let energyDeltaHtml = "";
+        let instabilityDeltaHtml = "";
+        let pitchDeltaHtml = "";
+        
+        if (baselineComparison && userBaseline) {
+            if (baselineComparison.energyDelta > 0.1) {
+                energyDeltaHtml = `<div class="delta-positive">▲ تغير +${(baselineComparison.energyDelta*100).toFixed(0)}%</div>`;
+            } else if (baselineComparison.energyDelta > 0.05) {
+                energyDeltaHtml = `<div class="delta-negative">▼ تغير طفيف</div>`;
+            }
+            
+            if (baselineComparison.instabilityDelta > 0.08) {
+                instabilityDeltaHtml = `<div class="delta-positive">▲ تغير +${(baselineComparison.instabilityDelta*100).toFixed(0)}%</div>`;
+            }
+            
+            if (Math.abs(baselineComparison.pitchDelta) > 15) {
+                pitchDeltaHtml = `<div class="delta-positive">▲ تغير ${baselineComparison.pitchDelta.toFixed(0)} Hz</div>`;
+            }
+        }
+        
+        statsGrid.innerHTML = `
+            <div class="stat-card">
+                <div class="stat-value">${(features.energy * 100).toFixed(0)}%</div>
+                <div class="stat-label">طاقة الصوت</div>
+                ${energyDeltaHtml}
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">${(features.instability * 100).toFixed(0)}%</div>
+                <div class="stat-label">عدم الاستقرار</div>
+                ${instabilityDeltaHtml}
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">${features.pitch.toFixed(0)} Hz</div>
+                <div class="stat-label">التردد الأساسي</div>
+                ${pitchDeltaHtml}
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">${(features.breathIrregularity * 100).toFixed(0)}%</div>
+                <div class="stat-label">عدم انتظام التنفس</div>
+            </div>
+        `;
+        
+        findingsContainer.innerHTML = riskData.details.map(d => `<div class="finding-chip">🔍 ${d}</div>`).join('');
+        
+        if (riskPercent >= 60) {
+            alertDynamic.innerHTML = `<div class="alert-box danger-alert"><i class="fas fa-bell"></i> 🚨 تنبيه فوري عالي الخطورة: يوصى بمراجعة طبيب مختص خلال 24 ساعة.</div>`;
+        } else if (riskPercent >= 40) {
+            alertDynamic.innerHTML = `<div class="alert-box warning-alert"><i class="fas fa-exclamation-triangle"></i> ⚠️ تنبيه متوسط الخطورة: يُنصح بمراجعة الطبيب خلال أسبوع.</div>`;
+        } else {
+            alertDynamic.innerHTML = `<div class="alert-box safe-alert"><i class="fas fa-smile-wink"></i> ✅ خطورة منخفضة.</div>`;
+        }
+        
+        if (diseasesList.length && !(diseasesList.length === 1 && diseasesList[0].name.includes("لا توجد أمراض"))) {
+            diseasePrediction.innerHTML = `
+                <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 1rem; padding: 16px; margin-top: 12px;">
+                    <strong><i class="fas fa-disease"></i> الأمراض المحتملة (استشارة طبية إلزامية):</strong><br><br>
+                    ${diseasesList.map(d => `• ${d.name} - احتمالية ${d.probability}%`).join('<br>')}
+                </div>`;
+        } else {
+            diseasePrediction.innerHTML = `<div style="background: linear-gradient(135deg, #dcfce7, #bbf7d0); border-radius: 1rem; padding: 16px; margin-top: 12px;">✨ لم نرصد أمراضاً محددة بوضوح.</div>`;
+        }
+        
+        recommendations.innerHTML = `<div style="background: linear-gradient(135deg, #e0e7ff, #c7d2fe); border-radius: 1rem; padding: 16px; margin-top: 12px;"><strong><i class="fas fa-lightbulb"></i> التوصيات الطبية:</strong><br><br>${recommendationsText}</div>`;
+        
+        lastAnalysisResult = { 
+            riskPercent, 
+            details: riskData.details, 
+            diseases: diseasesList.map(d => `${d.name} (احتمالية ${d.probability}%)`),
+            features,
+            timestamp: new Date().toLocaleString('ar-SA'),
+            recommendations: recommendationsText,
+            hasBaselineComparison: !!baselineComparison,
+            baselineChanges: baselineComparison ? baselineComparison.changes : []
+        };
+        
+        saveToHistory(lastAnalysisResult);
+    }
+    
+    // Save to history
+    function saveToHistory(result) {
+        analysisHistory.unshift(result);
+        if (analysisHistory.length > 10) analysisHistory.pop();
+        localStorage.setItem('mediVoice_history_pro', JSON.stringify(analysisHistory));
+        displayHistory();
+    }
+
+    function loadHistory() {
+        const saved = localStorage.getItem('mediVoice_history_pro');
+        if (saved) {
+            analysisHistory = JSON.parse(saved);
+            displayHistory();
+        }
+    }
+
+    function displayHistory() {
+        if (analysisHistory.length === 0) {
+            historyList.innerHTML = '<p style="color: #9ca3af; text-align: center;">لا توجد تحاليل سابقة</p>';
+            return;
+        }
+        
+        historyList.innerHTML = analysisHistory.map((item, index) => `
+            <div class="history-item" onclick="loadHistoryAnalysis(${index})">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong>${item.timestamp}</strong>
+                        <br>
+                        <small>نسبة الخطورة: ${item.riskPercent}%</small>
+                        ${item.hasBaselineComparison ? '<br><small style="color: #667eea;">🔍 تمت المقارنة بالصوت الطبيعي</small>' : ''}
+                    </div>
+                    <i class="fas fa-chevron-left" style="color: #9ca3af;"></i>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.loadHistoryAnalysis = function(index) {
+        const item = analysisHistory[index];
+        if (item) {
+            // Reconstruct display
+            resultArea.style.display = 'block';
+            riskFillLine.style.width = `${item.riskPercent}%`;
+            riskFillLine.innerText = `${item.riskPercent}%`;
+            riskValueSpan.innerText = item.riskPercent;
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${(item.features.energy * 100).toFixed(0)}%</div>
+                    <div class="stat-label">طاقة الصوت</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${(item.features.instability * 100).toFixed(0)}%</div>
+                    <div class="stat-label">عدم الاستقرار</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${item.features.pitch.toFixed(0)} Hz</div>
+                    <div class="stat-label">التردد الأساسي</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${(item.features.breathIrregularity * 100).toFixed(0)}%</div>
+                    <div class="stat-label">عدم انتظام التنفس</div>
+                </div>
+            `;
+            
+            findingsContainer.innerHTML = item.details.map(d => `<div class="finding-chip">🔍 ${d}</div>`).join('');
+            
+            if (item.riskPercent >= 60) {
+                alertDynamic.innerHTML = `<div class="alert-box danger-alert">🚨 تنبيه فوري عالي الخطورة</div>`;
+            } else if (item.riskPercent >= 40) {
+                alertDynamic.innerHTML = `<div class="alert-box warning-alert">⚠️ تنبيه متوسط الخطورة</div>`;
+            } else {
+                alertDynamic.innerHTML = `<div class="alert-box safe-alert">✅ خطورة منخفضة</div>`;
+            }
+            
+            diseasePrediction.innerHTML = `<div style="background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 1rem; padding: 16px; margin-top: 12px;"><strong>الأمراض المحتملة:</strong><br><br>${item.diseases.join('<br>')}</div>`;
+            recommendations.innerHTML = `<div style="background: linear-gradient(135deg, #e0e7ff, #c7d2fe); border-radius: 1rem; padding: 16px; margin-top: 12px;"><strong>التوصيات:</strong><br><br>${item.recommendations}</div>`;
+            
+            resultArea.scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
+    // Export report
+    function exportReport() {
+        if (!lastAnalysisResult) {
+            alert("لا يوجد تحليل سابق، قم بالتسجيل أولاً.");
+            return;
+        }
+        
+        const reportText = `
+╔══════════════════════════════════════════════════════════════╗
+║              تقرير MediVoice AI Pro                          ║
+║     نظام الكشف المبكر عن الأمراض عبر الصوت + Baseline       ║
+╚══════════════════════════════════════════════════════════════╝
+
+التاريخ والوقت: ${lastAnalysisResult.timestamp}
+${userBaseline ? `الصوت الطبيعي المسجل: ${userBaseline.timestamp}` : "⚠️ لم يتم تسجيل صوت طبيعي للمقارنة"}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📊 نسبة الخطورة المقدرة: ${lastAnalysisResult.riskPercent}%
+
+📈 المؤشرات الحيوية الصوتية:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• طاقة الصوت: ${(lastAnalysisResult.features.energy * 100).toFixed(1)}%
+• عدم الاستقرار الصوتي: ${(lastAnalysisResult.features.instability * 100).toFixed(1)}%
+• التردد الأساسي: ${lastAnalysisResult.features.pitch.toFixed(0)} Hz
+• عدم انتظام التنفس: ${(lastAnalysisResult.features.breathIrregularity * 100).toFixed(1)}%
+
+🔍 التحليل التفصيلي:
+${lastAnalysisResult.details.map(d => `• ${d}`).join('\n')}
+
+🏥 الأمراض المحتملة:
+${lastAnalysisResult.diseases.map(d => `• ${d}`).join('\n')}
+
+💡 التوصيات الطبية:
+${lastAnalysisResult.recommendations}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚠️ تنبيه مهم: هذا التحليل استرشادي فقط، وليس بديلاً عن الاستشارة الطبية المتخصصة.
+📱 MediVoice AI Pro - للاستخدامات التشخيصية الأولية فقط
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        `;
+        
+        const blob = new Blob([reportText], {type: "text/plain;charset=utf-8"});
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = `MediVoice_Report_${Date.now()}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    // Recording pipeline (for regular analysis)
+    async function startRecordingPipeline(isBaseline = false) {
+        if (isRecording) return;
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks = [];
+            
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) audioChunks.push(e.data);
+            };
+            
+            mediaRecorder.start(100);
+            isRecording = true;
+            startTime = Date.now();
+            
+            timerBox.style.display = "block";
+            waveAnimation.style.display = "flex";
+            
+            if (isBaseline) {
+                statusSpan.innerHTML = "<i class='fas fa-microphone-alt'></i> سجل صوتك الطبيعي بوضوح لمدة 4 ثوان...";
+            } else {
+                statusSpan.innerHTML = "<i class='fas fa-microphone-alt'></i> جاري التسجيل... تحدث بوضوح";
+            }
+            
+            recordBtn.disabled = true;
+            recordBaselineBtn.disabled = true;
+            
+            timerInterval = setInterval(() => {
+                const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+                timerBox.innerText = `⏱️ ${elapsed} ث`;
+            }, 100);
+            
+            recordTimeout = setTimeout(() => {
+                if (mediaRecorder && mediaRecorder.state === "recording") {
+                    mediaRecorder.stop();
+                    clearInterval(timerInterval);
+                    timerBox.style.display = "none";
+                    waveAnimation.style.display = "none";
+                    statusSpan.innerHTML = "<i class='fas fa-chart-line'></i> جاري التحليل... <div class='loading-spinner'></div>";
+                    
+                    mediaRecorder.onstop = async () => {
+                        try {
+                            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                            const features = await extractVoiceFeaturesFromBlob(audioBlob);
+                            
+                            if (isBaseline) {
+                                // Save as baseline
+                                userBaseline = {
+                                    features: features,
+                                    timestamp: new Date().toLocaleString('ar-SA')
+                                };
+                                localStorage.setItem('mediVoice_baseline', JSON.stringify(userBaseline));
+                                updateBaselineUI();
+                                statusSpan.innerHTML = "<i class='fas fa-check-circle'></i> تم تسجيل الصوت الطبيعي بنجاح!";
+                                setTimeout(() => {
+                                    if (!isRecording) statusSpan.innerHTML = "<i class='fas fa-check-circle'></i> جاهز للكشف المبكر";
+                                }, 2000);
+                            } else {
+                                // Regular analysis with baseline comparison
+                                const baselineComparison = userBaseline ? compareWithBaseline(features) : null;
+                                const riskObj = computeMedicalRisk(features, baselineComparison);
+                                const diseasesList = suggestPossibleDiseases(features, riskObj.finalRisk, baselineComparison);
+                                const recommendationsText = getRecommendations(riskObj.finalRisk, diseasesList, baselineComparison);
+                                displayFullReport(features, riskObj, diseasesList, recommendationsText, baselineComparison);
+                                statusSpan.innerHTML = "<i class='fas fa-check-circle'></i> اكتمل التحليل";
+                            }
+                        } catch (error) {
+                            console.error('Analysis error:', error);
+                            statusSpan.innerHTML = "<i class='fas fa-exclamation-triangle'></i> خطأ في التحليل، حاول مرة أخرى";
+                        } finally {
+                            recordBtn.disabled = false;
+                            recordBaselineBtn.disabled = false;
+                            stream.getTracks().forEach(t => t.stop());
+                            isRecording = false;
+                        }
+                    };
+                }
+            }, 4000);
+            
+        } catch (err) {
+            console.error('Microphone error:', err);
+            statusSpan.innerHTML = "<i class='fas fa-exclamation-triangle'></i> يرجى السماح بالوصول إلى الميكروفون";
+            recordBtn.disabled = false;
+            recordBaselineBtn.disabled = false;
+        }
+    }
+
+    // Event listeners
+    recordBtn.addEventListener('click', () => startRecordingPipeline(false));
+    recordBaselineBtn.addEventListener('click', () => startRecordingPipeline(true));
+    clearBaselineBtn.addEventListener('click', clearBaseline);
+    exportBtn.addEventListener('click', exportReport);
+    
+    // Request notification permission
+    if (Notification.permission === "default") {
+        Notification.requestPermission();
+    }
+    
+    // Load baseline and history on startup
+    loadBaseline();
+    loadHistory();
+    
+    // Keyboard shortcut
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !isRecording && !recordBtn.disabled) {
+            e.preventDefault();
+            startRecordingPipeline(false);
+        }
+    });
+</script>
+</body>
+</html>
